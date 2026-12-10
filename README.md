@@ -1,11 +1,66 @@
 # Soon Guard installer
 
-Public bootstrap for Soon Guard. It asks you to authorize GitHub, then downloads the private installer.
+Public authorization bootstrap for Soon Guard. The installer and signed packages
+remain in the private `soonlabs/soonsec` repository. No GitHub CLI (`gh`) or
+manually copied token is required; your GitHub account must be able to read that
+repository.
+
+Use Bash or Zsh, curl, and Python. Current signed kits support **Linux x86_64 /
+Python 3.12 with venv** and **Apple Silicon macOS / Python 3.13**.
+
+Production (default Workspace **soon**):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/soonlabs/soon-guard-install/main/install.sh -o install.sh
-shasum -a 256 -c SHA256SUMS
-bash install.sh
+(set -o pipefail; curl --proto '=https' --tlsv1.2 -fsSL 'https://raw.githubusercontent.com/soonlabs/soon-guard-install/main/install.sh' | bash -s -- install)
 ```
 
-`SHA256SUMS` is the checksum for `install.sh`.
+Nonprod (default Workspace **abjman**):
+
+```bash
+(set -o pipefail; curl --proto '=https' --tlsv1.2 -fsSL 'https://raw.githubusercontent.com/soonlabs/soon-guard-install/main/install.sh' | bash -s -- install --environment nonprod)
+```
+
+The terminal opens GitHub device authorization and waits for approval before
+fetching the private installer pinned by commit and SHA-256. Press Enter to
+download the approved Workspace kit. A new device then requires a separate
+**SoonSec browser login and installation approval**. GitHub approval alone does
+not grant Workspace access. Existing valid registration is reused.
+
+Production uses `https://api-soonsec.soo.network` and the console
+`https://soonsec.soo.network`; nonprod uses `https://api-nonprod-soonsec.soo.network`
+and `https://soonsec-nonprod.soo.network`. Both default to customer-approved hosted
+judgment, not TEE attestation.
+
+Append `--prefix "$HOME/soon-guard-isolated"` for an isolated installation; use a
+different prefix for each environment. Use `--help` to show options without
+starting authorization. See the private
+[production Quick start](https://github.com/soonlabs/soonsec/tree/main#quick-start)
+or [nonprod Quick start](https://github.com/soonlabs/soonsec/tree/dev#quick-start)
+for doctor, Claude usage and host requirements.
+
+Uninstall using the local shortcut (no network or GitHub login needed):
+
+```bash
+"$HOME/.local/share/soonsec-guard-prod-setup/uninstall"
+```
+
+For nonprod use `"$HOME/.local/share/soonsec-guard-setup/uninstall"`; for a custom
+prefix use `<prefix>/setup/uninstall`. Close the host first. Registration,
+pending receipts and trust recovery state are retained. The public command also
+accepts `uninstall`, but that path needs GitHub authorization again.
+
+## Download and inspect before running
+
+Download both files; fetching only `install.sh` does not create `SHA256SUMS`:
+
+```bash
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/soonlabs/soon-guard-install/main/install.sh -o install.sh
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/soonlabs/soon-guard-install/main/SHA256SUMS -o SHA256SUMS
+shasum -a 256 -c SHA256SUMS
+bash install.sh install
+```
+
+To pin this public entry, replace `main` in **both** URLs with the same reviewed
+commit SHA. A checksum from this same repository checks consistency, not
+independent publisher identity. Only publish the generated public bootstrap and
+checksum here, never the private installer, signed kits or credentials.

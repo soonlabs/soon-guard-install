@@ -237,11 +237,11 @@ try:
     if options.self_hosted: sys.argv.append('--self-hosted')
     sys.modules['github_auth']=sys.modules[__name__]
     _session=Client('Iv23li4SNEsL30GYYPBP')
-    payload=_session.content('guard/scripts/private-install.json','0c78c9ed095af767b7406e109afa3f79121b7700','4a952652d5a20c0f97aa1dca4dccd524df5ab41181510ff0d2847337b10384e7')
+    payload=_session.content('guard/scripts/private-install.json','aff8e3b448e29c6967bc9ee338d19b1ceef47217','c89be1691015a6a07010b6c166fa5e72a6635d358e1b97ae3273bf314b11e34c')
 
     import tempfile, pathlib
     files = json.loads(payload)
-    if not isinstance(files, dict) or set(files) != set(('quickstart.py', 'bootstrap.py', 'delivery_download.py', 'github_auth.py', 'github-app.json', 'delivery-catalog.json', 'delivery-catalog-production.json')) or not all(isinstance(v,str) for v in files.values()):
+    if not isinstance(files, dict) or set(files) != set(('quickstart.py', 'bootstrap.py', 'registration_recovery.py', 'delivery_download.py', 'github_auth.py', 'github-app.json', 'delivery-catalog.json', 'delivery-catalog-production.json')) or not all(isinstance(v,str) for v in files.values()):
         raise ValueError('Unexpected private installer payload')
     with tempfile.TemporaryDirectory(prefix='soon-guard-private-') as temp:
         root = pathlib.Path(temp)
