@@ -20,6 +20,8 @@ Nonprod (default Workspace **abjman**):
 (set -o pipefail; curl --proto '=https' --tlsv1.2 -fsSL 'https://raw.githubusercontent.com/soonlabs/soon-guard-install/main/install.sh' | bash -s -- install --environment nonprod)
 ```
 
+The nonprod `abjman` kit is now Guard **0.12.7**, including faster recovery after judgment connection failures. Rerun the same installation command and prefix to upgrade; valid device registration is retained. The production `soon` kit is unchanged.
+
 The terminal opens GitHub device authorization and waits for approval before
 fetching the private installer pinned by commit and SHA-256. Press Enter to
 download the approved Workspace kit. A new device then requires a separate
