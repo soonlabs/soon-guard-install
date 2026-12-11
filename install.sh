@@ -305,7 +305,7 @@ try:
     if options.self_hosted: sys.argv.append('--self-hosted')
     sys.modules['github_auth']=sys.modules[__name__]
     _session=Client('Iv23li4SNEsL30GYYPBP')
-    payload=_session.content('guard/scripts/private-install.json','245676488568cae2c9eacf851cff7fd93f83389e','35f402ff888605fd7a638d02b6dd4d9442d949d02ce64aacc2cd8d7c55baa7c2')
+    payload=_session.content('guard/scripts/private-install.json','86b5fd0d92ec48dc5c53a5f5527fdc0fe783c188','1c5c408ca41f81b808069846036dc25f8d1746c32f3a269fca225626fff211b7')
 
     import tempfile, pathlib
     files = json.loads(payload)
