@@ -28,7 +28,7 @@ Nonprod (default Workspace **abjman**):
 (set -o pipefail; curl --proto '=https' --tlsv1.2 -fsSL 'https://raw.githubusercontent.com/soonlabs/soon-guard-install/main/install.sh' | bash -s -- install --environment nonprod)
 ```
 
-Nonprod `abjman` now uses Guard **0.12.8 / sequence 13**, including fail-closed Claude output review and the reviewed verifier upgrade. Production `soon` remains on its existing **0.12.7** delivery. Rerun the same environment, Workspace and prefix to upgrade; valid device registration is retained. After an unavailable Claude tool-output review, start a new session once service recovers; do not resume the stopped session. [Nonprod delivery evidence](https://github.com/soonlabs/soonsec/blob/dev/docs/evidence/2026-12-11-nonprod-qa-four.md).
+Nonprod `abjman` now uses Guard **0.12.8 / sequence 13**, including fail-closed Claude output review and the reviewed verifier upgrade. Production `soon` uses **0.12.8 / sequence 4** with the same reviewed verifier upgrade. Rerun the same environment, Workspace and prefix to upgrade; valid device registration is retained. After an unavailable Claude tool-output review, start a new session once service recovers; do not resume the stopped session. [Production evidence](https://github.com/soonlabs/soonsec/blob/main/docs/evidence/2026-12-11-production-qa-four.md) · [Nonprod evidence](https://github.com/soonlabs/soonsec/blob/dev/docs/evidence/2026-12-11-nonprod-qa-four.md).
 
 Temporary GitHub polling interruptions retain the current authorization code until expiry (up to five consecutive network failures). Read-only downloads retry up to three times. Certificate, repository permission and checksum failures stop with a specific error; TLS verification is never disabled.
 
