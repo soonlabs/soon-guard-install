@@ -8,6 +8,14 @@ repository.
 Use Bash or Zsh, curl, and Python. Current signed kits support **Linux x86_64 /
 Python 3.12 with venv** and **Apple Silicon macOS / Python 3.13**.
 
+On Mac, the bootstrap prefers `python3.13` on PATH over generic `python3` and
+prints its actual path/version. Install it with `brew install python@3.13`.
+If HTTPS verification fails, repair the certificates for the printed Python:
+python.org distributions include `Install Certificates.command` in their
+`/Applications/Python 3.x/` directory; Homebrew installations use the
+`ca-certificates` and OpenSSL CA files. Do not disable TLS verification or delete
+device registration. Existing Guard runtime and registration are preserved.
+
 Production (default Workspace **soon**):
 
 ```bash

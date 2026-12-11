@@ -5,7 +5,13 @@ soon_guard_install() {
 set -euo pipefail
 umask 077
 python=''
-for candidate in python3 python3.14 python3.13 python3.12 python3.11; do
+candidates=(python3 python3.14 python3.13 python3.12 python3.11)
+# Match the approved Mac wheelhouse before considering a generic python.org
+# installation. Keep fallback for offline uninstall and self-hosted delivery.
+if [ "$(uname -s)" = Darwin ]; then
+  candidates=(python3.13 python3 python3.14 python3.12 python3.11)
+fi
+for candidate in "${candidates[@]}"; do
   if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -B -I -c 'import sys; assert sys.version_info >= (3,11)' >/dev/null 2>&1; then
     python="$(command -v "$candidate")"; break
   fi
@@ -14,6 +20,7 @@ if [ -z "$python" ]; then
   echo 'Install Python 3.11+ first; approved Mac kits need Python 3.13 and nonprod Linux kits need Python 3.12 with venv.' >&2
   return 1
 fi
+"$python" -B -I -c 'import sys; print("Installer Python: " + sys.executable + " (" + sys.version.split()[0] + ")", file=sys.stderr)'
 "$python" -B -I - "$@" <<'SOON_GUARD_INSTALLER_PYTHON'
 """Private GitHub downloads using a dedicated App's device flow; no gh or PAT.
 
