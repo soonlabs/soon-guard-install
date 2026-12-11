@@ -27,6 +27,9 @@ fi
 Only GitHub receives the in-memory user token. API redirects are disabled;
 release asset redirects are followed separately without Authorization.
 """
+import errno
+import http.client
+import socket
 import hashlib
 import json
 from pathlib import Path
@@ -58,15 +61,52 @@ def open_request(request, timeout=30):
     return opener.open(request, timeout=timeout)
 
 
+class TransientNetworkError(ValueError):
+    """A sanitized interruption which is safe to retry at a read boundary."""
+
+
+def transient(error):
+    if isinstance(error, urllib.error.HTTPError):
+        return False
+    reason = error.reason if isinstance(error, urllib.error.URLError) else error
+    return (isinstance(reason, (TimeoutError, ConnectionError, ssl.SSLEOFError,
+                               http.client.IncompleteRead, http.client.RemoteDisconnected))
+            or isinstance(reason, socket.gaierror) and reason.errno == socket.EAI_AGAIN
+            or isinstance(reason, OSError) and reason.errno in
+            (errno.ETIMEDOUT, errno.ECONNRESET, errno.ECONNABORTED, errno.ENETUNREACH, errno.EHOSTUNREACH))
+
+
+def retry_read(operation, attempts=3):
+    for attempt in range(attempts):
+        try:
+            return operation()
+        except TransientNetworkError:
+            if attempt + 1 == attempts:
+                raise
+            print('GitHub connection interrupted; retrying the same download request…', file=sys.stderr, flush=True)
+            time.sleep(attempt + 1)
+
+
 def safe_error(error):
     if isinstance(error, urllib.error.HTTPError):
         error.close()
         return ValueError('GITHUB_HTTP_' + str(error.code) +
             ': check account repository access, App installation/Contents read permission, organization SSO and authorization expiry; no fallback')
+    reason = error.reason if isinstance(error, urllib.error.URLError) else error
+    if isinstance(reason, ssl.SSLCertVerificationError):
+        return ValueError('GITHUB_CERTIFICATE_INVALID: repair the CA certificates for the Installer Python shown above (python.org macOS: run Install Certificates.command); do not disable TLS verification')
+    if transient(error):
+        return TransientNetworkError('GITHUB_NETWORK_INTERRUPTED: temporary HTTPS connection failure; retry after checking connectivity if interruptions persist')
     return ValueError('GITHUB_NETWORK_FAILED: check HTTPS certificates, proxy and connectivity; no TLS bypass or registration reset')
 
 
-def request_json(url, *, form=None, token=None):
+def request_json(url, *, form=None, token=None, timeout=30):
+    # OAuth POSTs use their own polling deadline; only read-only API GETs retry here.
+    return retry_read(lambda: _request_json(url, form=form, token=token, timeout=timeout),
+                      attempts=3 if form is None else 1)
+
+
+def _request_json(url, *, form=None, token=None, timeout=30):
     if not (url.startswith(API + '/') or url in ('https://github.com/login/device/code', 'https://github.com/login/oauth/access_token')):
         raise ValueError('Unexpected GitHub API endpoint')
     headers = {'Accept':'application/json', 'User-Agent':'Soon-Guard-Installer'}
@@ -76,13 +116,13 @@ def request_json(url, *, form=None, token=None):
         headers['Authorization'] = 'Bearer ' + token
     data = urllib.parse.urlencode(form).encode() if form is not None else None
     try:
-        with open_request(urllib.request.Request(url, data=data, headers=headers)) as response:
+        with open_request(urllib.request.Request(url, data=data, headers=headers), timeout=timeout) as response:
             raw = response.read(MAX_JSON + 1)
         if len(raw) > MAX_JSON: raise ValueError('Oversized GitHub response')
         body = json.loads(raw)
         if not isinstance(body, dict): raise ValueError('Unexpected GitHub response')
         return body
-    except (urllib.error.URLError, OSError) as error:
+    except (urllib.error.URLError, OSError, http.client.HTTPException) as error:
         raise safe_error(error) from None
     except (UnicodeError, json.JSONDecodeError):
         raise ValueError('Invalid GitHub JSON response') from None
@@ -107,12 +147,23 @@ def device_token(client_id):
     try: webbrowser.open(info['verification_uri'])
     except (OSError, webbrowser.Error): pass
     interval = info['interval']
+    failures = 0
     while time.monotonic() < deadline:
         time.sleep(min(interval, max(0,deadline-time.monotonic())))
         if time.monotonic() >= deadline: break
-        result = request_json('https://github.com/login/oauth/access_token', form={
-            'client_id':client_id, 'device_code':info['device_code'],
-            'grant_type':'urn:ietf:params:oauth:grant-type:device_code'})
+        try:
+            result = request_json('https://github.com/login/oauth/access_token', form={
+                'client_id':client_id, 'device_code':info['device_code'],
+                'grant_type':'urn:ietf:params:oauth:grant-type:device_code'},
+                timeout=min(30, max(0.1, deadline-time.monotonic())))
+        except TransientNetworkError:
+            failures += 1
+            if time.monotonic() >= deadline: break
+            if failures >= 5: raise
+            print('GitHub connection interrupted; keeping this device code and waiting for authorization…', file=sys.stderr, flush=True)
+            continue
+        failures = 0
+        if time.monotonic() >= deadline: break
         token = result.get('access_token')
         if token:
             if result.get('token_type','').lower() != 'bearer' or not isinstance(token,str) or not re.fullmatch(r'[A-Za-z0-9_]{10,512}',token):
@@ -149,6 +200,9 @@ class Client:
         return self.token
 
     def content(self, path, revision, digest, limit=4*1024*1024):
+        return retry_read(lambda: self._content_once(path, revision, digest, limit))
+
+    def _content_once(self, path, revision, digest, limit):
         if not re.fullmatch(r'[a-f0-9]{40}',revision) or not re.fullmatch(r'[a-f0-9]{64}',digest):
             raise ValueError('Installer requires a fixed commit and SHA256')
         if not re.fullmatch(r'guard/scripts/[A-Za-z0-9_.-]+',path):
@@ -157,14 +211,21 @@ class Client:
             headers={'Accept':'application/vnd.github.raw+json','Authorization':'Bearer '+self.authorized(),'User-Agent':'Soon-Guard-Installer'})
         try:
             with open_request(request) as response: raw = response.read(limit+1)
-        except (urllib.error.URLError,OSError) as error:
-            raise ValueError('stage=installer_payload: ' + str(safe_error(error)) +
+        except (urllib.error.URLError,OSError,http.client.HTTPException) as error:
+            sanitized = safe_error(error)
+            raise type(sanitized)('stage=installer_payload: ' + str(sanitized) +
                 '; verify App Contents: Read-only and the fixed private installer revision') from None
         if len(raw)>limit or hashlib.sha256(raw).hexdigest()!=digest:
             raise ValueError('Private installer size/hash mismatch; nothing executed')
         return raw
 
     def asset(self, artifact, directory):
+        deadline = time.monotonic() + 120
+        return retry_read(lambda: self._asset_once(artifact, directory, deadline))
+
+    def _asset_once(self, artifact, directory, deadline):
+        if time.monotonic() >= deadline:
+            raise ValueError('Private kit exceeds approved download time')
         if (type(artifact.get('asset_id')) is not int or artifact['asset_id']<1
                 or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*\.tgz',artifact.get('name',''))
                 or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*',artifact.get('tag',''))
@@ -184,7 +245,6 @@ class Client:
             raise ValueError('Private download target already exists; nothing overwritten')
         request = urllib.request.Request(API+'/repos/'+REPOSITORY+'/releases/assets/'+str(artifact['asset_id']),
             headers={'Accept':'application/octet-stream','Authorization':'Bearer '+token,'User-Agent':'Soon-Guard-Installer'})
-        deadline=time.monotonic()+120
         try:
             try:
                 response=open_request(request)
@@ -210,9 +270,10 @@ class Client:
             if size!=artifact['size'] or digest.hexdigest()!=artifact['sha256']:
                 raise ValueError('Private kit size/hash mismatch; nothing installed')
             return destination
-        except (urllib.error.URLError,OSError) as error:
+        except (urllib.error.URLError,OSError,http.client.HTTPException) as error:
             destination.unlink(missing_ok=True)
-            raise ValueError('stage=release_asset: ' + str(safe_error(error))) from None
+            sanitized = safe_error(error)
+            raise type(sanitized)('stage=release_asset: ' + str(sanitized)) from None
         except ValueError:
             destination.unlink(missing_ok=True)
             raise
@@ -244,7 +305,7 @@ try:
     if options.self_hosted: sys.argv.append('--self-hosted')
     sys.modules['github_auth']=sys.modules[__name__]
     _session=Client('Iv23li4SNEsL30GYYPBP')
-    payload=_session.content('guard/scripts/private-install.json','3d65f6c5eabb41cc91a92504049263084720dfe4','6cbbcaed7828abf27c1cb857f8de87ff3f6f29126ee9c081f7ef0148232c50ea')
+    payload=_session.content('guard/scripts/private-install.json','245676488568cae2c9eacf851cff7fd93f83389e','35f402ff888605fd7a638d02b6dd4d9442d949d02ce64aacc2cd8d7c55baa7c2')
 
     import tempfile, pathlib
     files = json.loads(payload)
