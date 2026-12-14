@@ -297,32 +297,60 @@ try:
     source.add_argument('--delivery', help='administrator-approved local kit directory')
     parser.add_argument('--prefix', help='isolated install directory; use the same path for uninstall')
     parser.add_argument('--self-hosted', action='store_true', help='explicitly use an approved self-hosted kit')
+    integration = parser.add_mutually_exclusive_group()
+    integration.add_argument('--shell-integration', action='store_true')
+    integration.add_argument('--no-shell-integration', action='store_true')
+    parser.add_argument('--claude-executable', help='absolute trusted native Claude executable')
     options = parser.parse_args()
     sys.argv = [sys.argv[0], options.action, '--environment', options.environment]
-    for name in ('workspace', 'delivery', 'prefix'):
+    for name in ('workspace', 'delivery', 'prefix', 'claude_executable'):
         value = getattr(options, name)
-        if value is not None: sys.argv.extend(['--' + name, value])
+        if value is not None: sys.argv.extend(['--' + name.replace('_', '-'), value])
     if options.self_hosted: sys.argv.append('--self-hosted')
+    if options.shell_integration: sys.argv.append('--shell-integration')
+    if options.no_shell_integration: sys.argv.append('--no-shell-integration')
     sys.modules['github_auth']=sys.modules[__name__]
     _session=Client('Iv23li4SNEsL30GYYPBP')
-    payload=_session.content('guard/scripts/private-install.json','86b5fd0d92ec48dc5c53a5f5527fdc0fe783c188','1c5c408ca41f81b808069846036dc25f8d1746c32f3a269fca225626fff211b7')
+    if options.environment == 'production':
+        if options.shell_integration or options.no_shell_integration or options.claude_executable:
+            raise ValueError('Shell integration is currently released for nonprod only')
+        payload=_session.content('guard/scripts/private-install.json','86b5fd0d92ec48dc5c53a5f5527fdc0fe783c188','1c5c408ca41f81b808069846036dc25f8d1746c32f3a269fca225626fff211b7')
 
-    import tempfile, pathlib
-    files = json.loads(payload)
-    if not isinstance(files, dict) or set(files) != set(('quickstart.py', 'bootstrap.py', 'registration_recovery.py', 'delivery_download.py', 'github_auth.py', 'github-app.json', 'delivery-catalog.json', 'delivery-catalog-production.json')) or not all(isinstance(v,str) for v in files.values()):
-        raise ValueError('Unexpected private installer payload')
-    with tempfile.TemporaryDirectory(prefix='soon-guard-private-') as temp:
-        root = pathlib.Path(temp)
-        for name, content in files.items():
-            (root/name).write_text(content, encoding='utf-8')
-        sys.path.insert(0,temp)
-        import quickstart
-        args=sys.argv[1:]
-        if not args or args[0].startswith('--') and args[0] != '--help': args=['install',*args]
-        if args[0] in ('install','uninstall'):
-            args=[args[0],'--environment','production',*args[1:]]
-        sys.argv=[str(root/'quickstart.py'),*args]
-        raise SystemExit(quickstart.main())
+        import tempfile, pathlib
+        files = json.loads(payload)
+        if not isinstance(files, dict) or set(files) != set(('quickstart.py', 'bootstrap.py', 'registration_recovery.py', 'delivery_download.py', 'github_auth.py', 'github-app.json', 'delivery-catalog.json', 'delivery-catalog-production.json')) or not all(isinstance(v,str) for v in files.values()):
+            raise ValueError('Unexpected private installer payload')
+        with tempfile.TemporaryDirectory(prefix='soon-guard-private-') as temp:
+            root = pathlib.Path(temp)
+            for name, content in files.items():
+                (root/name).write_text(content, encoding='utf-8')
+            sys.path.insert(0,temp)
+            import quickstart
+            args=sys.argv[1:]
+            if not args or args[0].startswith('--') and args[0] != '--help': args=['install',*args]
+            if args[0] in ('install','uninstall'):
+                args=[args[0],'--environment','production',*args[1:]]
+            sys.argv=[str(root/'quickstart.py'),*args]
+            raise SystemExit(quickstart.main())
+    else:
+        payload=_session.content('guard/scripts/private-install.json','6fd778bb70a1f6295df9e464d7241e9887501a1c','790bf1e8daccfd8dea45df7a658724d54965a283d0562faa8d4c48171b6e5181')
+
+        import tempfile, pathlib
+        files = json.loads(payload)
+        if not isinstance(files, dict) or set(files) != set(('quickstart.py', 'shell_integration.py', 'bootstrap.py', 'registration_recovery.py', 'delivery_download.py', 'github_auth.py', 'github-app.json', 'delivery-catalog.json', 'delivery-catalog-production.json')) or not all(isinstance(v,str) for v in files.values()):
+            raise ValueError('Unexpected private installer payload')
+        with tempfile.TemporaryDirectory(prefix='soon-guard-private-') as temp:
+            root = pathlib.Path(temp)
+            for name, content in files.items():
+                (root/name).write_text(content, encoding='utf-8')
+            sys.path.insert(0,temp)
+            import quickstart
+            args=sys.argv[1:]
+            if not args or args[0].startswith('--') and args[0] != '--help': args=['install',*args]
+            if args[0] in ('install','uninstall'):
+                args=[args[0],'--environment','production',*args[1:]]
+            sys.argv=[str(root/'quickstart.py'),*args]
+            raise SystemExit(quickstart.main())
 except (ValueError, OSError) as error:
     print('INSTALLER_FAILED: '+str(error), file=sys.stderr)
     raise SystemExit(1)

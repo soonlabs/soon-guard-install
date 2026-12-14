@@ -28,7 +28,7 @@ Nonprod (default Workspace **abjman**):
 (set -o pipefail; curl --proto '=https' --tlsv1.2 -fsSL 'https://raw.githubusercontent.com/soonlabs/soon-guard-install/main/install.sh' | bash -s -- install --environment nonprod)
 ```
 
-Nonprod `abjman` now uses Guard **0.12.8 / sequence 13**, including fail-closed Claude output review and the reviewed verifier upgrade. Production `soon` uses **0.12.8 / sequence 4** with the same reviewed verifier upgrade. Rerun the same environment, Workspace and prefix to upgrade; valid device registration is retained. After an unavailable Claude tool-output review, start a new session once service recovers; do not resume the stopped session. [Production evidence](https://github.com/soonlabs/soonsec/blob/main/docs/evidence/2026-12-11-production-qa-four.md) · [Nonprod evidence](https://github.com/soonlabs/soonsec/blob/dev/docs/evidence/2026-12-11-nonprod-qa-four.md).
+Nonprod `abjman` now uses Guard **0.12.9 / sequence 14**, including fail-closed Claude output review and the reviewed verifier upgrade. Production `soon` uses **0.12.8 / sequence 4** with the same reviewed verifier upgrade. Rerun the same environment, Workspace and prefix to upgrade; valid device registration is retained. After an unavailable Claude tool-output review, start a new session once service recovers; do not resume the stopped session. [Production evidence](https://github.com/soonlabs/soonsec/blob/main/docs/evidence/2026-12-11-production-qa-four.md) · [Nonprod evidence](https://github.com/soonlabs/soonsec/blob/dev/docs/evidence/2026-12-11-nonprod-qa-four.md).
 
 Temporary GitHub polling interruptions retain the current authorization code until expiry (up to five consecutive network failures). Read-only downloads retry up to three times. Certificate, repository permission and checksum failures stop with a specific error; TLS verification is never disabled.
 
@@ -76,3 +76,14 @@ To pin this public entry, replace `main` in **both** URLs with the same reviewed
 commit SHA. A checksum from this same repository checks consistency, not
 independent publisher identity. Only publish the generated public bootstrap and
 checksum here, never the private installer, signed kits or credentials.
+
+## Default Claude command (nonprod)
+
+A standard nonprod install configures Bash, Zsh and Fish. Open a new terminal and
+run `claude`; it uses the signed Guard launcher. Offline uninstall removes only
+the managed shell blocks and restores native startup. Existing device registration
+is preserved. Custom `--prefix` installs require `--shell-integration` to opt in;
+`--no-shell-integration` keeps explicit startup. Use `--claude-executable /absolute/path/to/claude`
+for a custom native CLI. One installation owns the default command at a time.
+Production remains on its existing pinned payload and explicit Guard startup.
+[Details and Linux/Mac evidence](https://github.com/soonlabs/soonsec/blob/dev/docs/evidence/2026-12-14-default-claude-linux-mac.md).
