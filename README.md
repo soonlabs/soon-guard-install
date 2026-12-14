@@ -77,13 +77,13 @@ commit SHA. A checksum from this same repository checks consistency, not
 independent publisher identity. Only publish the generated public bootstrap and
 checksum here, never the private installer, signed kits or credentials.
 
-## Default Claude command (nonprod)
+## Default Claude command
 
-A standard nonprod install configures Bash, Zsh and Fish. Open a new terminal and
+Standard production and nonprod installs configure Bash, Zsh and Fish. Open a new terminal and
 run `claude`; it uses the signed Guard launcher. Offline uninstall removes only
 the managed shell blocks and restores native startup. Existing device registration
 is preserved. Custom `--prefix` installs require `--shell-integration` to opt in;
 `--no-shell-integration` keeps explicit startup. Use `--claude-executable /absolute/path/to/claude`
 for a custom native CLI. One installation owns the default command at a time.
-Production remains on its existing pinned payload and explicit Guard startup.
-[Details and Linux/Mac evidence](https://github.com/soonlabs/soonsec/blob/dev/docs/evidence/2026-12-14-default-claude-linux-mac.md).
+Production and nonprod use independent fixed private payloads; production defaults to Workspace soon.
+[Details and Linux/Mac evidence](https://github.com/soonlabs/soonsec/blob/main/docs/evidence/2026-12-14-production-default-claude.md).

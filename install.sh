@@ -312,13 +312,11 @@ try:
     sys.modules['github_auth']=sys.modules[__name__]
     _session=Client('Iv23li4SNEsL30GYYPBP')
     if options.environment == 'production':
-        if options.shell_integration or options.no_shell_integration or options.claude_executable:
-            raise ValueError('Shell integration is currently released for nonprod only')
-        payload=_session.content('guard/scripts/private-install.json','86b5fd0d92ec48dc5c53a5f5527fdc0fe783c188','1c5c408ca41f81b808069846036dc25f8d1746c32f3a269fca225626fff211b7')
+        payload=_session.content('guard/scripts/private-install.json','560475f78bd04a07933c35a91285c29983f97e78','c8780beefcd053fbc1e74a8bc756e64f17bb73120189e8418c7e93f5f760b082')
 
         import tempfile, pathlib
         files = json.loads(payload)
-        if not isinstance(files, dict) or set(files) != set(('quickstart.py', 'bootstrap.py', 'registration_recovery.py', 'delivery_download.py', 'github_auth.py', 'github-app.json', 'delivery-catalog.json', 'delivery-catalog-production.json')) or not all(isinstance(v,str) for v in files.values()):
+        if not isinstance(files, dict) or set(files) != set(('quickstart.py', 'shell_integration.py', 'bootstrap.py', 'registration_recovery.py', 'delivery_download.py', 'github_auth.py', 'github-app.json', 'delivery-catalog.json', 'delivery-catalog-production.json')) or not all(isinstance(v,str) for v in files.values()):
             raise ValueError('Unexpected private installer payload')
         with tempfile.TemporaryDirectory(prefix='soon-guard-private-') as temp:
             root = pathlib.Path(temp)
