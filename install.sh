@@ -17,7 +17,7 @@ for candidate in "${candidates[@]}"; do
   fi
 done
 if [ -z "$python" ]; then
-  echo 'Install Python 3.11+ first; approved Mac kits need Python 3.13 and nonprod Linux kits need Python 3.12 with venv.' >&2
+  echo 'Install Python 3.11+ first; approved kits require venv and Python 3.11 on Linux arm64, 3.12 on Linux x86_64 or 3.13 on Apple Silicon macOS.' >&2
   return 1
 fi
 "$python" -B -I -c 'import sys; print("Installer Python: " + sys.executable + " (" + sys.version.split()[0] + ")", file=sys.stderr)'
@@ -312,7 +312,7 @@ try:
     sys.modules['github_auth']=sys.modules[__name__]
     _session=Client('Iv23li4SNEsL30GYYPBP')
     if options.environment == 'production':
-        payload=_session.content('guard/scripts/private-install.json','560475f78bd04a07933c35a91285c29983f97e78','c8780beefcd053fbc1e74a8bc756e64f17bb73120189e8418c7e93f5f760b082')
+        payload=_session.content('guard/scripts/private-install.json','6d028b53bb32c81820679661f8b915ba3b440bae','ba2655cc3ddab9858f1580d877d805bd907e884594f8192bf9a2639cd6d7aa40')
 
         import tempfile, pathlib
         files = json.loads(payload)
@@ -331,7 +331,7 @@ try:
             sys.argv=[str(root/'quickstart.py'),*args]
             raise SystemExit(quickstart.main())
     else:
-        payload=_session.content('guard/scripts/private-install.json','6fd778bb70a1f6295df9e464d7241e9887501a1c','790bf1e8daccfd8dea45df7a658724d54965a283d0562faa8d4c48171b6e5181')
+        payload=_session.content('guard/scripts/private-install.json','aa61933559ae9b068e705e82f4387fdfeef57f2b','873b7a89893308717db103be2d2680edc34bcb9d58fe9fa4c852ee386577c938')
 
         import tempfile, pathlib
         files = json.loads(payload)
