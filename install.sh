@@ -312,7 +312,7 @@ try:
     sys.modules['github_auth']=sys.modules[__name__]
     _session=Client('Iv23li4SNEsL30GYYPBP')
     if options.environment == 'production':
-        payload=_session.content('guard/scripts/private-install.json','6d028b53bb32c81820679661f8b915ba3b440bae','ba2655cc3ddab9858f1580d877d805bd907e884594f8192bf9a2639cd6d7aa40')
+        payload=_session.content('guard/scripts/private-install.json','bdd77dca64bcd32909ca930dbf3adf726dafb69b','86c720ee47d4b46c7459d5ffe4206ebf576e47ec2b05f42dc4a6f888ebf2e88e')
 
         import tempfile, pathlib
         files = json.loads(payload)
@@ -331,7 +331,7 @@ try:
             sys.argv=[str(root/'quickstart.py'),*args]
             raise SystemExit(quickstart.main())
     else:
-        payload=_session.content('guard/scripts/private-install.json','aa61933559ae9b068e705e82f4387fdfeef57f2b','873b7a89893308717db103be2d2680edc34bcb9d58fe9fa4c852ee386577c938')
+        payload=_session.content('guard/scripts/private-install.json','ae3501d437ba1c7bd77284d7a184b772e526c17c','8464fd566c2f6e47bd47c8c0c26d47ed2ec714d1f95cdd8206c66d1a4ad106ee')
 
         import tempfile, pathlib
         files = json.loads(payload)
